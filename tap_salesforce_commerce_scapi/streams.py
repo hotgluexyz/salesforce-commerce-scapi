@@ -14,6 +14,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
+import requests
 from hotglue_singer_sdk import typing as th
 from typing_extensions import override
 
@@ -300,6 +301,18 @@ class OrdersStream(SCAPIStream):
     primary_keys = ["siteId", "orderNo"]
     replication_key = "lastModified"
     schema = properties(*schemas.ORDER_PROPERTIES)
+
+    @override
+    def get_next_page_token(
+        self, response: requests.Response, previous_token: Any | None
+    ) -> Any | None:
+        """Page orders by short page. This endpoint omits total from the response."""
+        if not response.content:
+            return None
+        body = response.json()
+        count = len(list(self.parse_response(response)))
+        offset = body.get("offset") or previous_token or 0
+        return offset + count if count >= self.page_size else None
 
     @override
     def extra_params(self, context: dict | None) -> dict[str, Any]:

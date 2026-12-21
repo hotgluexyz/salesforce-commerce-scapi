@@ -86,11 +86,9 @@ class SCAPIStream(RESTStream):
         body = response.json()
         offset = body.get("offset") or previous_token or 0
         limit, total = body.get("limit"), body.get("total")
-        if total is not None:
-            return offset + limit if limit and offset + limit < total else None
-        # Some endpoints (orders) omit total: a full page means there may be more.
-        count = len(list(self.parse_response(response)))
-        return offset + count if count >= self.page_size else None
+        if total is None:
+            return None
+        return offset + limit if limit and offset + limit < total else None
 
     @override
     def get_url_params(self, context: dict | None, next_page_token: Any | None) -> dict[str, Any]:

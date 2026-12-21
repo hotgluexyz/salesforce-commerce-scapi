@@ -16,9 +16,9 @@ SCAPI_SCOPES = (
     "sfcc.inventory-lists",
     "sfcc.price-books",
     "sfcc.sites",
-    "sfcc.orders",
-    "sfcc.customerlists",
-    "sfcc.customergroups",
+    "sfcc.orders.rw",
+    "sfcc.customerlists.rw",
+    "sfcc.customergroups.rw",
 )
 
 # Refresh this many seconds before the token actually expires.
@@ -26,11 +26,19 @@ EXPIRY_MARGIN_SECONDS = 120
 
 
 class SCAPIAuthenticator(OAuthAuthenticator, metaclass=SingletonMeta):
-    """Fetches (and re-fetches) a bearer token with the client_credentials grant."""
+    """Fetches (and re-fetches) a bearer token from Account Manager.
+
+    Client credentials is the only grant this tap supports. Authorization code,
+    refresh token, and SLAS shopper login are not implemented.
+    """
 
     @property
     @override
     def oauth_request_body(self) -> dict:
+        """Form body for the client credentials token request.
+
+        The client id and client secret are sent in the form body.
+        """
         scopes = " ".join((f"SALESFORCE_COMMERCE_API:{self.config['instance_id']}", *SCAPI_SCOPES))
         return {
             "grant_type": "client_credentials",
@@ -42,17 +50,25 @@ class SCAPIAuthenticator(OAuthAuthenticator, metaclass=SingletonMeta):
     @override
     def update_access_token(self) -> None:
         request_time = utc_now()
-        response = requests.post(self.auth_endpoint, data=self.oauth_request_payload, timeout=60)
+        payload = self.oauth_request_payload
+        self.logger.info(
+            "Requesting SCAPI access token: POST %s grant_type=%s scope=%s",
+            self.auth_endpoint,
+            payload["grant_type"],
+            payload["scope"],
+        )
+        response = requests.post(self.auth_endpoint, data=payload, timeout=60)
+        self.logger.info("SCAPI token request returned status %s.", response.status_code)
         if response.status_code in (400, 401, 403):
             raise InvalidCredentialsError(
                 f"Authentication failed ({response.status_code}): {response.text}"
             )
         response.raise_for_status()
-        payload = response.json()
-        self.access_token = payload["access_token"]
-        self.expires_in = payload.get("expires_in", self._default_expiration)
+        token = response.json()
+        self.access_token = token["access_token"]
+        self.expires_in = token.get("expires_in", self._default_expiration)
         self.last_refreshed = request_time
-        self.logger.info("Obtained SCAPI access token.")
+        self.logger.info("Obtained SCAPI access token (expires_in=%s).", self.expires_in)
 
     @override
     def is_token_valid(self) -> bool:
