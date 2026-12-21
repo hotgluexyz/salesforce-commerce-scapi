@@ -1,143 +1,174 @@
-"""HTTP API client (REST or GraphQL), including SalesforceCommerceSCAPIStream base class."""
+"""Base stream shared by every SCAPI stream: URL building, auth, paging, errors."""
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
+from datetime import datetime, timezone
 from typing import Any
 
 import requests
-from hotglue_singer_sdk.helpers.jsonpath import extract_jsonpath
+from hotglue_singer_sdk.exceptions import RetriableAPIError
 from hotglue_singer_sdk.streams import RESTStream
-from requests.auth import HTTPBasicAuth
 from typing_extensions import override
 
+from tap_salesforce_commerce_scapi.auth import SCAPIAuthenticator
 
-class SalesforceCommerceSCAPIStream(RESTStream):
-    """SalesforceCommerceSCAPI stream class."""
 
-    # Update this value if necessary or override `parse_response`.
-    records_jsonpath = "$[*]"
+def config_list(config: Mapping[str, Any], key: str) -> list[str]:
+    """Read a list setting that may be a JSON array or a comma-separated string."""
+    value = config.get(key) or []
+    if isinstance(value, str):
+        value = value.split(",")
+    return [item.strip() for item in value if item and item.strip()]
 
-    # TODO: set to the jsonpath of the next-page token in your API's response, or
-    # set to None if pagination uses headers / a different mechanism.
-    next_page_token_jsonpath = "$.next_page"
+
+def parse_timestamp(value: str | None) -> datetime | None:
+    """Parse an ISO-8601 timestamp (Z suffix allowed) into an aware datetime."""
+    if not value:
+        return None
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
+class SCAPIStream(RESTStream):
+    """Base class for SCAPI streams.
+
+    Subclasses set api ("<family>/<api>", e.g. "product/catalogs") and
+    path (relative to the organization), plus the usual stream attributes.
+    """
+
+    api: str
+    records_jsonpath = "$.data[*]"
+    # List endpoints page with limit/offset; single-object endpoints do not.
+    paginated = True
+    # Largest limit the endpoint accepts.
+    max_page_size = 200
+    # Requests carry the parent site as siteId.
+    site_scoped = False
+    # Per-product lookups answer 404 when the product has no such record.
+    skip_not_found = False
+    # Custom attributes (c_*) are instance specific: they are collected into
+    # one customAttributes object instead of becoming top-level columns.
+    custom_attribute_prefix = "c_"
 
     @override
     @property
     def url_base(self) -> str:
-        """Return the API URL root, configurable via the ``api_url`` tap setting."""
-        # TODO: You can make the base URL dynamic here — for example, return different API URIs
-        # based on flags such as sandbox, country/region, or other environment cues.
-        return self.config.get("api_url", "https://api.mysample.com")
+        host = f"https://{self.config['short_code']}.api.commercecloud.salesforce.com"
+        return f"{host}/{self.api}/v1/organizations/f_ecom_{self.config['instance_id']}"
 
     @override
     @property
-    def authenticator(self) -> HTTPBasicAuth:
-        """Return a new authenticator object.
+    def authenticator(self) -> SCAPIAuthenticator:
+        return SCAPIAuthenticator.create_for_stream(self)
 
-        Returns:
-            An authenticator instance.
-        """
-        return HTTPBasicAuth(
-            username=self.config["username"],
-            password=self.config["password"],
-        )
+    @property
+    def page_size(self) -> int:
+        """Records requested per page."""
+        return min(int(self.config.get("page_size") or 200), self.max_page_size)
+
+    def first_visit(self, key: str) -> bool:
+        """True the first time key is seen in this run (de-duplicates shared parents)."""
+        seen = self.__dict__.setdefault("_seen", set())
+        if key in seen:
+            return False
+        seen.add(key)
+        return True
+
+    # ---- pagination -------------------------------------------------------
 
     @override
-    @property
-    def http_headers(self) -> dict:
-        """Return the http headers needed.
-
-        Returns:
-            A dictionary of HTTP headers.
-        """
-        # If not using an authenticator, you may also provide inline auth headers:
-        # headers["Private-Token"] = self.config.get("access_key")
-        return {}
-
     def get_next_page_token(
-        self,
-        response: requests.Response,
-        previous_token: Any | None,
+        self, response: requests.Response, previous_token: Any | None
     ) -> Any | None:
-        """Return token identifying next page or None if all records have been read.
-
-        Args:
-            response: A raw `requests.Response`_ object.
-            previous_token: Previous pagination reference.
-
-        Returns:
-            Reference value to retrieve next page.
-
-        .. _requests.Response:
-            https://requests.readthedocs.io/en/latest/api/#requests.Response
-        """
-        if self.next_page_token_jsonpath:
-            all_matches = extract_jsonpath(self.next_page_token_jsonpath, response.json())
-            first_match = next(iter(all_matches), None)
-            next_page_token = first_match
-        else:
-            next_page_token = response.headers.get("X-Next-Page", None)
-
-        return next_page_token
+        if not self.paginated or not response.content:
+            return None
+        body = response.json()
+        offset = body.get("offset") or previous_token or 0
+        limit, total = body.get("limit"), body.get("total")
+        if total is not None:
+            return offset + limit if limit and offset + limit < total else None
+        # Some endpoints (orders) omit total: a full page means there may be more.
+        count = len(list(self.parse_response(response)))
+        return offset + count if count >= self.page_size else None
 
     @override
-    def get_url_params(
-        self,
-        context: dict | None,
-        next_page_token: Any | None,
-    ) -> dict[str, Any]:
-        """Return a dictionary of values to be used in URL parameterization.
+    def get_url_params(self, context: dict | None, next_page_token: Any | None) -> dict[str, Any]:
+        params: dict[str, Any] = {}
+        if self.site_scoped:
+            params["siteId"] = (context or {})["site_id"]
+        if self.paginated and self.rest_method == "GET":
+            params.update(limit=self.page_size, offset=next_page_token or 0)
+        return {**params, **self.extra_params(context)}
 
-        Args:
-            context: The stream context.
-            next_page_token: The next page index or value.
-
-        Returns:
-            A dictionary of URL query parameters.
-        """
-        # TODO: replace with your API's actual query params (pagination token, date filters, etc.).
-        params: dict = {}
-        if next_page_token:
-            params["page"] = next_page_token
-        if self.replication_key:
-            params["sort"] = "asc"
-            params["order_by"] = self.replication_key
-        return params
+    def extra_params(self, context: dict | None) -> dict[str, Any]:
+        """Additional query-string parameters for this stream."""
+        return {}
 
     @override
     def prepare_request_payload(
-        self,
-        context: dict | None,
-        next_page_token: Any | None,
+        self, context: dict | None, next_page_token: Any | None
     ) -> dict | None:
-        """Prepare the data payload for the REST API request.
+        if self.rest_method != "POST":
+            return None
+        return {
+            **self.search_query(context),
+            "limit": self.page_size,
+            "offset": next_page_token or 0,
+        }
 
-        By default, no payload will be sent (return None).
+    def search_query(self, context: dict | None) -> dict:
+        """Body of a search request (POST streams only)."""
+        return {"query": {"matchAllQuery": {}}}
 
-        Args:
-            context: The stream context.
-            next_page_token: The next page index or value.
-
-        Returns:
-            A dictionary with the JSON body for a POST requests.
-        """
-        # TODO: Delete this method if no payload is required. (Most REST APIs.)
-        return None
+    # ---- responses --------------------------------------------------------
 
     @override
-    def post_process(
-        self,
-        row: dict,
-        context: dict | None = None,
-    ) -> dict | None:
-        """As needed, append or transform raw data to match expected structure.
+    def validate_response(self, response: requests.Response) -> None:
+        if response.status_code == 404 and self.skip_not_found:
+            return
+        if response.status_code == 401:
+            # Token revoked or expired early: force a fresh one on the retry.
+            self.authenticator.last_refreshed = None
+            raise RetriableAPIError(self.response_error_message(response), response)
+        super().validate_response(response)
 
-        Args:
-            row: An individual record from the stream.
-            context: The stream context.
+    @override
+    def parse_response(self, response: requests.Response) -> Iterable[dict]:
+        if response.status_code == 404 or not response.content:
+            self.logger.debug("No data for %s", response.url)
+            return
+        yield from super().parse_response(response)
 
-        Returns:
-            The updated record dictionary, or ``None`` to skip the record.
-        """
-        # TODO: Delete this method if not needed.
+    @override
+    def post_process(self, row: dict, context: dict | None = None) -> dict | None:
+        if self.is_older_than_bookmark(row, context):
+            return None
+        return self.collect_custom_attributes(row)
+
+    def is_older_than_bookmark(self, row: dict, context: dict | None) -> bool:
+        """SCAPI cannot filter by modification date, so incremental sync filters here."""
+        if not self.replication_key:
+            return False
+        start = self.get_starting_timestamp(context)
+        modified = parse_timestamp(row.get(self.replication_key))
+        return bool(start and modified and modified < start)
+
+    def collect_custom_attributes(self, row: dict) -> dict:
+        """Move c_* keys into row["customAttributes"]."""
+        prefix = self.custom_attribute_prefix
+        custom = {k: v for k, v in row.items() if k.startswith(prefix)}
+        if not custom:
+            return row
+        row = {k: v for k, v in row.items() if k not in custom}
+        row["customAttributes"] = custom
         return row
+
+    def fetch_json(self, path: str, context: dict | None = None, **params: Any) -> dict:
+        """GET one extra resource through the stream's auth and retry handling."""
+        url = self.url_base + path
+        prepared = self.build_prepared_request(
+            method="GET", url=url, params=params, headers=self.http_headers
+        )
+        response = self.request_decorator(self._request)(prepared, context)
+        return response.json() if response.content else {}

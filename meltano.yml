@@ -17,34 +17,40 @@ plugins:
     - stream-maps
     - structured-logging
 
-    # TODO: Declare settings and their types here:
     settings:
-    - name: username
-      label: Username
-      description: The SalesforceCommerceSCAPI username
-
-    - name: password
-      label: Password
-      description: The SalesforceCommerceSCAPI password
+    - name: client_id
+      label: Client ID
+      description: Account Manager API client ID
+    - name: client_secret
+      label: Client Secret
+      description: Account Manager API client secret
       sensitive: true
-
+    - name: short_code
+      label: Short Code
+      description: SCAPI short code (first label of the API host)
+    - name: instance_id
+      label: Instance ID
+      description: Realm and instance, e.g. zyjq_001
+    - name: site_ids
+      label: Site IDs
+      description: Comma-separated sites to sync (default all)
+    - name: inventory_list_ids
+      label: Inventory List IDs
+      description: Comma-separated inventory lists to sync (none by default)
     - name: start_date
       kind: date_iso8601
       label: Start Date
-      description: Initial date to start extracting data from
+      description: Earliest modification date for incremental streams
+    - name: page_size
+      kind: integer
+      label: Page Size
+      description: Records per request
 
-    - name: api_url
-      label: API URL
-      description: Base URL for the SalesforceCommerceSCAPI API
-
-    # TODO: Declare required settings here:
     settings_group_validation:
-    - [username, password]
+    - [client_id, client_secret, short_code, instance_id]
 
-    # TODO: Declare default configuration values here:
     config:
       start_date: 6 months ago
-      api_url: https://api.mysample.com
 
   loaders:
   - name: target-jsonl

@@ -10,12 +10,13 @@ exclude = [
     "dist",
     ".secrets",
     ".vscode",
-    ".tox"
+    ".tox",
+    "*.md"
 ]
 
 [lint]
 extend-select = ["C901"]
-ignore = ["E731"]
+ignore = ["E731", "RUF012"]  # RUF012: SDK streams declare list attributes on the class
 
 [lint.mccabe]
 max-complexity = 12

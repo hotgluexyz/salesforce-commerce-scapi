@@ -1,6 +1,7 @@
-"""Tests standard tap features using the built-in SDK tests library."""
+"""SDK standard tests plus the connector definition contract."""
 
-import datetime
+import json
+import pathlib
 
 import pytest
 from hotglue_singer_sdk.testing import get_standard_tap_tests
@@ -8,14 +9,13 @@ from hotglue_singer_sdk.testing import get_standard_tap_tests
 from tap_salesforce_commerce_scapi.tap import TapSalesforceCommerceSCAPI
 
 SAMPLE_CONFIG = {
-    "start_date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d"),
-    # TODO: Initialize minimal tap config
-    "username": "placeholder",
-    "password": "placeholder",
+    "client_id": "client",
+    "client_secret": "secret",
+    "short_code": "abc12345",
+    "instance_id": "aaaa_001",
 }
 
-# _test_stream_connections makes live HTTP calls; excluded by default.
-# Replace SAMPLE_CONFIG placeholders with real credentials and call it directly.
+# _test_stream_connections makes live HTTP calls; run it against a real config manually.
 _STANDARD_TESTS = [
     t
     for t in get_standard_tap_tests(TapSalesforceCommerceSCAPI, config=SAMPLE_CONFIG)
@@ -29,4 +29,15 @@ def test_standard(test_func):
     test_func()
 
 
-# TODO: Create additional tests as appropriate for your tap.
+def test_connect_ui_params_are_tap_settings():
+    """Every field the connect UI collects must be a setting the tap understands."""
+    entity = json.loads(pathlib.Path("connector/available_entity.json").read_text())
+    settings = TapSalesforceCommerceSCAPI.config_jsonschema["properties"]
+    required = set(TapSalesforceCommerceSCAPI.config_jsonschema["required"])
+    ui_params = entity["connect_ui_params"]
+
+    assert set(ui_params) <= set(settings)
+    # Required settings must all be collected, and optional ones marked as such.
+    assert required <= set(ui_params)
+    for name, param in ui_params.items():
+        assert param.get("required", True) is (name in required)

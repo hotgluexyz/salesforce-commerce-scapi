@@ -1,124 +1,89 @@
 # tap-salesforce-commerce-scapi
 
-A [Singer](https://www.singer.io/) tap that extracts data from **SalesforceCommerceSCAPI**. It is built with [hotglue-singer-sdk](https://github.com/hotgluexyz/HotglueSingerSDK) and speaks the standard Singer message protocol on stdout, so you can pair it with any compatible target.
+A [Singer](https://www.singer.io/) tap for **Salesforce Commerce Cloud**, built on the Salesforce Commerce API (**SCAPI**) and [hotglue-singer-sdk](https://github.com/hotgluexyz/HotglueSingerSDK). It replaces the OCAPI-based `tap-salesforce-commerce`.
 
-## Features
+## Authentication
 
-- **REST**-style HTTP streams (see `client.py` / `streams.py`).
-- **Basic** authentication (username / password).
+SCAPI uses OAuth2 **client credentials** against Account Manager. The tap requests a token (`https://account.demandware.com/dwsso/oauth2/access_token`, `client_secret_post`) with the scope `SALESFORCE_COMMERCE_API:<instance_id>` plus the scopes below, and asks for a new one shortly before it expires (about 30 minutes, no refresh token).
 
-- Configurable **`api_url`** and optional **`start_date`** (see [Configuration](#configuration)).
-- Incremental sync is scaffolded with placeholder **`id`** (primary key) and **`modified_at`** (replication key); replace with real fields per stream in `streams.py`.
-
-### Streams
-
-| Stream | Endpoint / notes | Primary key | Replication key |
-| ------ | ---------------- | ----------- | ----------------- |
-| `catalogs` | `GET` + `/catalogs` (default path; TODO: confirm with API) | `id` (TODO) | `modified_at` (TODO) |
-| `catalogs_by_id` | `GET` + `/catalogs_by_id` (default path; TODO: confirm with API) | `id` (TODO) | `modified_at` (TODO) |
-| `categories` | `GET` + `/categories` (default path; TODO: confirm with API) | `id` (TODO) | `modified_at` (TODO) |
-| `inventory_lists` | `GET` + `/inventory_lists` (default path; TODO: confirm with API) | `id` (TODO) | `modified_at` (TODO) |
-| `price_books` | `GET` + `/price_books` (default path; TODO: confirm with API) | `id` (TODO) | `modified_at` (TODO) |
-| `price_book_entries` | `GET` + `/price_book_entries` (default path; TODO: confirm with API) | `id` (TODO) | `modified_at` (TODO) |
-| `product_inventory_records` | `GET` + `/product_inventory_records` (default path; TODO: confirm with API) | `id` (TODO) | `modified_at` (TODO) |
-| `product_variations` | `GET` + `/product_variations` (default path; TODO: confirm with API) | `id` (TODO) | `modified_at` (TODO) |
-| `products` | `GET` + `/products` (default path; TODO: confirm with API) | `id` (TODO) | `modified_at` (TODO) |
-| `product_search` | `GET` + `/product_search` (default path; TODO: confirm with API) | `id` (TODO) | `modified_at` (TODO) |
-| `sites` | `GET` + `/sites` (default path; TODO: confirm with API) | `id` (TODO) | `modified_at` (TODO) |
-| `orders` | `GET` + `/orders` (default path; TODO: confirm with API) | `id` (TODO) | `modified_at` (TODO) |
-
-TODO: Describe pagination, rate limits, and any stream-specific query parameters in this section.
-
-## Requirements
-
-- Python **3.10+** (see `requires-python` in `pyproject.toml`).
-
-## Installation
-
-1. **Clone** this repository and `cd` into the project directory.
-2. **Create `config.json`** in the project root with your credentials and settings (see [Configuration](#configuration) for the fields and an example).
-3. **Create a virtual environment** and activate it:
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-On Windows, use `.venv\Scripts\activate` instead of `source .venv/bin/activate`.
-
-4. **Install the package** in editable mode:
-
-```bash
-pip install -e .
-```
-
-5. **Run the tap** (with the venv still activated):
-
-```bash
-tap-salesforce-commerce-scapi --help
-```
+The API client must be allowed these scopes: `sfcc.catalogs`, `sfcc.products`, `sfcc.inventory-lists`, `sfcc.price-books`, `sfcc.sites`, `sfcc.orders.rw`, `sfcc.customerlists.rw`, `sfcc.customergroups.rw` (the list is `SCAPI_SCOPES` in `auth.py`). The tap only reads, but it requests the `.rw` variants for orders and customers because those are what the API client was granted; token requests fail with `invalid_scope` if the client lacks one.
 
 ## Configuration
 
-| Setting | Type | Required | Default | Description |
-| ------- | ---- | -------- | ------- | ----------- |
-| `start_date` | string (datetime) | no | `2000-01-01T00:00:00Z` | Earliest record date to sync. |
-| `api_url` | string | no | `https://api.mysample.com` | Base URL for the API. |
-| `username` | string | yes | — | Account username. |
-| `password` | string | yes | — | Account password. |
-
-Run `tap-salesforce-commerce-scapi --about` (or `tap-salesforce-commerce-scapi --about --format=markdown`) for the authoritative schema for your installed version.
-
-### Example `config.json`
+| Setting | Required | Description |
+| ------- | -------- | ----------- |
+| `client_id` | yes | Account Manager API client ID. |
+| `client_secret` | yes | Account Manager API client secret (sensitive). |
+| `short_code` | yes | SCAPI short code: the first label of `https://<short_code>.api.commercecloud.salesforce.com`. |
+| `instance_id` | yes | Realm and instance, e.g. `zyjq_001`. The organization ID is `f_ecom_<instance_id>`. |
+| `site_ids` | no | Sites to sync, as a list or a comma-separated string. Default: all sites. |
+| `inventory_list_ids` | no | Inventory lists to sync, as a list or comma-separated string. There is no discovery: with none configured the inventory streams emit nothing. |
+| `start_date` | no | Earliest modification date for incremental streams (`orders`, `customers`). |
+| `page_size` | no | Records per request, default 200 (capped at each endpoint's maximum). |
 
 ```json
 {
-  "start_date": "2000-01-01T00:00:00Z",
-  "api_url": "https://api.mysample.com",
-  "username": "YOUR_USERNAME",
-  "password": "YOUR_PASSWORD"
+  "client_id": "YOUR_CLIENT_ID",
+  "client_secret": "YOUR_CLIENT_SECRET",
+  "short_code": "ibxwve2p",
+  "instance_id": "zyjq_001",
+  "site_ids": "RefArch,RefArchGlobal",
+  "inventory_list_ids": "inventory_m"
 }
 ```
 
-Do not commit real credentials. Prefer environment variables or a secrets manager in production.
+Never commit real credentials (`config.json` is git-ignored). The Hotglue connect-UI definition for these settings is [`connector/available_entity.json`](connector/available_entity.json).
 
-### Environment-based config
+## Streams
 
-You can load settings from the process environment using `--config=ENV` (the SDK merges env into config). Env names follow the tap’s setting keys (see `tap-salesforce-commerce-scapi --about`).
+| Stream | SCAPI endpoint | Parent | Primary key | Sync |
+| ------ | -------------- | ------ | ----------- | ---- |
+| `sites` | `GET site/sites /sites` (+ detail per site) | | `id` | full |
+| `catalogs` | `GET product/catalogs /catalogs` | | `id` | full |
+| `catalogs_by_id` | `GET /catalogs/{catalogId}` | `catalogs` | `id` | full |
+| `categories` | `GET /catalogs/{catalogId}/categories` | `catalogs` | `catalogId`, `id` | full |
+| `product_search` | `POST product/products /product-search?siteId=` | `sites` | `siteId`, `id` | full |
+| `products` | `GET /products/{productId}` | `product_search` | `id` | full |
+| `product_variations` | `GET /products/{masterId}/variations` (masters only) | `product_search` | `masterProductId`, `productId` | full |
+| `price_books` | `POST product/price-books /price-book-search` | | `id` | full |
+| `price_book_entries` | `GET /price-books/{id}/price-book-entries` | `price_books` | `priceBookId`, `productId` | full |
+| `inventory_lists` | `GET product/inventory-lists /inventory-lists/{id}` | config | `id` | full |
+| `product_inventory_records` | `GET /inventory-lists/{id}/product-inventory-records/{productId}` | `product_search` | `inventoryListId`, `productId` | full |
+| `orders` | `GET checkout/orders /orders?siteId=` | `sites` | `siteId`, `orderNo` | incremental `lastModified` |
+| `customer_groups` | `GET customer/customers /customer-groups?siteId=` (+ detail) | `sites` | `siteId`, `id` | full |
+| `customers` | `POST /customer-lists/{customerListId}/customer-search` | `sites` | `customerListId`, `customerNo` | incremental `lastModified` |
 
-## Usage
+Behavior worth knowing:
 
-With your virtual environment **activated** and `config.json` in place:
+- **No "list products" endpoint.** Product ids come from `product_search`, so `products`, `product_variations` and `product_inventory_records` fan out per product (a product listed by several sites is fetched once). Product data is full-table because `ats`, price and stock change without changing `lastModified`.
+- **Pagination** is `limit`/`offset` with the response `total`; endpoints that omit `total` (orders) stop on a short page. Page size is capped per endpoint (customer groups: 50).
+- **Not found** on per-product lookups (inventory records) is skipped; a misconfigured inventory list id fails the run.
+- **Custom attributes** (`c_*`) are instance specific, so they are collected into a `customAttributes` object instead of becoming columns.
+- **Incremental** streams send `lastModifiedDateFrom` (orders) or filter client side (customers) from the saved bookmark or `start_date`; the boundary is inclusive.
+- Rate limiting (429) and 5xx responses are retried with backoff by the SDK; a 401 refreshes the token and retries.
+- Out of scope compared with the OCAPI tap: `product_ids` and `site_local_info` have no SCAPI equivalent; customer addresses, order notes and availability are not implemented.
 
-Discover stream catalog:
+## Installation and usage
 
 ```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e .
 tap-salesforce-commerce-scapi --config config.json --discover > catalog.json
-```
-
-Run a sync (with optional state):
-
-```bash
 tap-salesforce-commerce-scapi --config config.json --catalog catalog.json --state state.json
 ```
 
-Pipe to any Singer target:
+Settings can also come from the environment with `--config=ENV` (see `.env.example`).
+
+## Development
 
 ```bash
-tap-salesforce-commerce-scapi --config config.json --catalog catalog.json | target-jsonl
+pip install pytest requests-mock ruff mypy types-requests
+pytest                      # offline tests (HTTP is mocked)
+ruff check . && ruff format --check . && mypy tap_salesforce_commerce_scapi
 ```
 
-Inspect built-in settings and stream metadata:
-
-```bash
-tap-salesforce-commerce-scapi --about
-```
-
-## API / documentation
-
-TODO: Add your vendor’s base URLs, auth docs, and links (compare to the “API hosts” section in a finished tap README).
-
+`scripts/seed_scapi.py` creates `HGTEST-` customers, a customer group and (when the client has the `.rw` product, catalog, inventory and price-book scopes) products, a price book and an inventory list on a test instance.
 
 ## License
-MIT — see `LICENSE` and `pyproject.toml`.
-# salesforce-commerce-scapi
+
+MIT, see `LICENSE`.

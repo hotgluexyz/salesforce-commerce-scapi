@@ -134,3 +134,8 @@ dmypy.json
 
 # Pyre type checker
 .pyre/
+
+# Tap run artifacts
+catalog.json
+hg-tap-exception-*.json
+seed_manifest.json

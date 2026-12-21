@@ -1,0 +1,59 @@
+{
+  "id": "salesforce-commerce-scapi",
+  "label": "Salesforce Commerce Cloud (SCAPI)",
+  "domain": "demandware.com",
+  "icon": "https://s3.amazonaws.com/cdn.hotglue.xyz/images/logos/salesforce-commerce.png",
+  "tags": ["ecommerce"],
+  "type": "api",
+  "isConnector": true,
+  "isSource": false,
+  "isTarget": false,
+  "connect_ui_params": {
+    "client_id": {
+      "label": "Client ID",
+      "description": "Account Manager API client ID with SCAPI access",
+      "type": "password"
+    },
+    "client_secret": {
+      "label": "Client Secret",
+      "description": "Account Manager API client secret",
+      "type": "password"
+    },
+    "short_code": {
+      "label": "Short Code",
+      "description": "SCAPI short code (Business Manager > Administration > Site Development > Salesforce Commerce API Settings)",
+      "adornment": {
+        "start": "https://",
+        "end": ".api.commercecloud.salesforce.com"
+      }
+    },
+    "instance_id": {
+      "label": "Instance ID",
+      "description": "Realm and instance, e.g. zyjq_001 (the organization ID is f_ecom_<instance_id>)"
+    },
+    "site_ids": {
+      "label": "Site IDs",
+      "description": "Comma-separated sites to sync (e.g. RefArch,RefArchGlobal). Leave blank for all sites",
+      "required": false
+    },
+    "inventory_list_ids": {
+      "label": "Inventory List IDs",
+      "description": "Comma-separated inventory list IDs to sync (e.g. inventory_m). Leave blank to skip inventory streams",
+      "required": false
+    }
+  },
+  "options": {
+    "auto_support": true,
+    "validation_supported": true,
+    "config": {
+      "start_date": "2000-01-01T00:00:00.000Z"
+    },
+    "schemaTables": ["Products", "Orders", "Customers", "Catalogs", "Categories", "PriceBooks", "Inventory", "Sites"]
+  },
+  "read_connector": {
+    "id": "salesforce-commerce-scapi",
+    "connector_repo": "git+https://github.com/hotgluexyz/tap-salesforce-commerce-scapi.git",
+    "connector_tag": "^v0.0.1",
+    "singer_sdk": true
+  }
+}
