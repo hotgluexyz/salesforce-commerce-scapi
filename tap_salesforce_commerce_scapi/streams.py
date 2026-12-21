@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 from hotglue_singer_sdk import typing as th  # JSON Schema typing helpers
 
 from tap_salesforce_commerce_scapi.client import SalesforceCommerceSCAPIStream
@@ -13,7 +15,7 @@ class CatalogsStream(SalesforceCommerceSCAPIStream):
     name = "catalogs"
     path = "/catalogs"
     # TODO: Replace with your actual primary key column name(s).
-    primary_keys = ["id"]
+    primary_keys: ClassVar[list[str]] = ["id"]
     # TODO: Replace with your actual replication key, or set to None if not incremental.
     replication_key = "modified_at"
     # TODO: Replace with your actual schema.
@@ -38,7 +40,7 @@ class CatalogsByIdStream(SalesforceCommerceSCAPIStream):
     name = "catalogs_by_id"
     path = "/catalogs_by_id"
     # TODO: Replace with your actual primary key column name(s).
-    primary_keys = ["id"]
+    primary_keys: ClassVar[list[str]] = ["id"]
     # TODO: Replace with your actual replication key, or set to None if not incremental.
     replication_key = "modified_at"
     # TODO: Replace with your actual schema.
@@ -63,7 +65,7 @@ class CategoriesStream(SalesforceCommerceSCAPIStream):
     name = "categories"
     path = "/categories"
     # TODO: Replace with your actual primary key column name(s).
-    primary_keys = ["id"]
+    primary_keys: ClassVar[list[str]] = ["id"]
     # TODO: Replace with your actual replication key, or set to None if not incremental.
     replication_key = "modified_at"
     # TODO: Replace with your actual schema.
@@ -88,7 +90,7 @@ class InventoryListsStream(SalesforceCommerceSCAPIStream):
     name = "inventory_lists"
     path = "/inventory_lists"
     # TODO: Replace with your actual primary key column name(s).
-    primary_keys = ["id"]
+    primary_keys: ClassVar[list[str]] = ["id"]
     # TODO: Replace with your actual replication key, or set to None if not incremental.
     replication_key = "modified_at"
     # TODO: Replace with your actual schema.
@@ -113,7 +115,7 @@ class PriceBooksStream(SalesforceCommerceSCAPIStream):
     name = "price_books"
     path = "/price_books"
     # TODO: Replace with your actual primary key column name(s).
-    primary_keys = ["id"]
+    primary_keys: ClassVar[list[str]] = ["id"]
     # TODO: Replace with your actual replication key, or set to None if not incremental.
     replication_key = "modified_at"
     # TODO: Replace with your actual schema.
@@ -138,7 +140,7 @@ class PriceBookEntriesStream(SalesforceCommerceSCAPIStream):
     name = "price_book_entries"
     path = "/price_book_entries"
     # TODO: Replace with your actual primary key column name(s).
-    primary_keys = ["id"]
+    primary_keys: ClassVar[list[str]] = ["id"]
     # TODO: Replace with your actual replication key, or set to None if not incremental.
     replication_key = "modified_at"
     # TODO: Replace with your actual schema.
@@ -163,7 +165,7 @@ class ProductInventoryRecordsStream(SalesforceCommerceSCAPIStream):
     name = "product_inventory_records"
     path = "/product_inventory_records"
     # TODO: Replace with your actual primary key column name(s).
-    primary_keys = ["id"]
+    primary_keys: ClassVar[list[str]] = ["id"]
     # TODO: Replace with your actual replication key, or set to None if not incremental.
     replication_key = "modified_at"
     # TODO: Replace with your actual schema.
@@ -188,7 +190,7 @@ class ProductVariationsStream(SalesforceCommerceSCAPIStream):
     name = "product_variations"
     path = "/product_variations"
     # TODO: Replace with your actual primary key column name(s).
-    primary_keys = ["id"]
+    primary_keys: ClassVar[list[str]] = ["id"]
     # TODO: Replace with your actual replication key, or set to None if not incremental.
     replication_key = "modified_at"
     # TODO: Replace with your actual schema.
@@ -213,7 +215,7 @@ class ProductsStream(SalesforceCommerceSCAPIStream):
     name = "products"
     path = "/products"
     # TODO: Replace with your actual primary key column name(s).
-    primary_keys = ["id"]
+    primary_keys: ClassVar[list[str]] = ["id"]
     # TODO: Replace with your actual replication key, or set to None if not incremental.
     replication_key = "modified_at"
     # TODO: Replace with your actual schema.
@@ -238,7 +240,7 @@ class ProductSearchStream(SalesforceCommerceSCAPIStream):
     name = "product_search"
     path = "/product_search"
     # TODO: Replace with your actual primary key column name(s).
-    primary_keys = ["id"]
+    primary_keys: ClassVar[list[str]] = ["id"]
     # TODO: Replace with your actual replication key, or set to None if not incremental.
     replication_key = "modified_at"
     # TODO: Replace with your actual schema.
@@ -263,7 +265,7 @@ class SitesStream(SalesforceCommerceSCAPIStream):
     name = "sites"
     path = "/sites"
     # TODO: Replace with your actual primary key column name(s).
-    primary_keys = ["id"]
+    primary_keys: ClassVar[list[str]] = ["id"]
     # TODO: Replace with your actual replication key, or set to None if not incremental.
     replication_key = "modified_at"
     # TODO: Replace with your actual schema.
@@ -288,7 +290,7 @@ class OrdersStream(SalesforceCommerceSCAPIStream):
     name = "orders"
     path = "/orders"
     # TODO: Replace with your actual primary key column name(s).
-    primary_keys = ["id"]
+    primary_keys: ClassVar[list[str]] = ["id"]
     # TODO: Replace with your actual replication key, or set to None if not incremental.
     replication_key = "modified_at"
     # TODO: Replace with your actual schema.
