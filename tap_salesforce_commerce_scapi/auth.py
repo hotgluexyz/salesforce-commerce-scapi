@@ -10,17 +10,15 @@ from typing_extensions import override
 
 TOKEN_URL = "https://account.demandware.com/dwsso/oauth2/access_token"
 
-# Scopes requested for every token. .rw variants are what the API client is
-# granted; the tap itself only reads.
 SCAPI_SCOPES = (
     "sfcc.catalogs",
     "sfcc.products",
     "sfcc.inventory-lists",
     "sfcc.price-books",
     "sfcc.sites",
-    "sfcc.orders.rw",
-    "sfcc.customerlists.rw",
-    "sfcc.customergroups.rw",
+    "sfcc.orders",
+    "sfcc.customerlists",
+    "sfcc.customergroups",
 )
 
 # Refresh this many seconds before the token actually expires.
