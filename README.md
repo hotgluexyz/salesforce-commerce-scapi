@@ -32,7 +32,7 @@ The API client must be allowed these scopes: `sfcc.catalogs`, `sfcc.products`, `
 }
 ```
 
-Never commit real credentials (`config.json` is git-ignored). The Hotglue connect-UI definition for these settings is [`connector/available_entity.json`](connector/available_entity.json).
+Never commit real credentials (`config.json` is git-ignored).
 
 ## Streams
 
@@ -82,8 +82,6 @@ pytest                      # offline tests (HTTP is mocked)
 ruff check . && ruff format --check . && mypy tap_salesforce_commerce_scapi
 ```
 
-`scripts/seed_scapi.py` creates `HGTEST-` customers, a customer group and (when the client has the `.rw` product, catalog, inventory and price-book scopes) products, a price book and an inventory list on a test instance.
-
 ## License
 
-MIT, see `LICENSE`.
+MIT.
