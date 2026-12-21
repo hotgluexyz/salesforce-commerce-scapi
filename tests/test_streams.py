@@ -141,6 +141,14 @@ def test_shared_products_are_fetched_once(mock_http):
     assert [len(first), len(again)] == [1, 0]
 
 
+def test_orders_last_modified_date_from_converts_offset_start_to_utc():
+    orders = stream("orders", start_date="2026-01-01T00:00:00-05:00")
+    context = {"site_id": "S1"}
+    orders._write_starting_replication_value(context)
+
+    assert orders.extra_params(context)["lastModifiedDateFrom"] == "2026-01-01T05:00:00.000Z"
+
+
 def test_incremental_streams_drop_rows_older_than_bookmark():
     customers = stream("customers", start_date="2026-01-01T00:00:00Z")
     context = {"customer_list_id": "L", "site_id": "S"}
@@ -174,3 +182,51 @@ def test_rejected_credentials_raise_invalid_credentials(mock_http):
     mock_http.post(TOKEN_URL, status_code=401, json={"error": "invalid_client"})
     with pytest.raises(InvalidCredentialsError):
         list(stream("sites").request_records(None))
+
+
+def _issue_fresh_token_after_401(mock_http):
+    """Next token request returns a new access token."""
+    tokens = iter(["old", "new"])
+    mock_http.post(
+        TOKEN_URL,
+        json=lambda *_: {"access_token": next(tokens), "expires_in": 1800},
+    )
+
+
+def test_unauthorized_retry_sends_refreshed_token(mock_http):
+    _issue_fresh_token_after_401(mock_http)
+    url = ORG.format(api="site/sites") + "/sites"
+    sent_auth = []
+
+    def unauthorized_then_ok(request, context):
+        sent_auth.append(request.headers["Authorization"])
+        if len(sent_auth) == 1:
+            context.status_code = 401
+            return {"title": "Unauthorized"}
+        return {"data": []}
+
+    mock_http.get(url, json=unauthorized_then_ok)
+    sites = stream("sites")
+    sites.backoff_wait_generator = lambda: iter((0, 0, 0, 0))
+    list(sites.request_records(None))
+
+    assert sent_auth == ["Bearer old", "Bearer new"]
+
+
+def test_fetch_json_retry_sends_refreshed_token(mock_http):
+    _issue_fresh_token_after_401(mock_http)
+    url = ORG.format(api="site/sites") + "/sites/A"
+    sent_auth = []
+
+    def unauthorized_then_ok(request, context):
+        sent_auth.append(request.headers["Authorization"])
+        if len(sent_auth) == 1:
+            context.status_code = 401
+            return {"title": "Unauthorized"}
+        return {"id": "A"}
+
+    mock_http.get(url, json=unauthorized_then_ok)
+    sites = stream("sites")
+    sites.backoff_wait_generator = lambda: iter((0, 0, 0, 0))
+    assert sites.fetch_json("/sites/A") == {"id": "A"}
+    assert sent_auth == ["Bearer old", "Bearer new"]

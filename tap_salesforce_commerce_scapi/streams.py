@@ -12,6 +12,7 @@ Stream tree (parent -> children):
 from __future__ import annotations
 
 from collections.abc import Iterable
+from datetime import timezone
 from typing import Any
 
 import requests
@@ -319,7 +320,9 @@ class OrdersStream(SCAPIStream):
         params: dict[str, Any] = {"sortBy": "last_modified_date", "sortOrder": "asc"}
         start = self.get_starting_timestamp(context)
         if start:
-            params["lastModifiedDateFrom"] = start.strftime("%Y-%m-%dT%H:%M:%S.000Z")
+            params["lastModifiedDateFrom"] = start.astimezone(timezone.utc).strftime(
+                "%Y-%m-%dT%H:%M:%S.000Z"
+            )
         return params
 
 

@@ -64,6 +64,7 @@ CATALOG_PROPERTIES: list[th.Property] = [
     th.Property("ownedProductCount", th.IntegerType),
     th.Property("recommendationCount", th.IntegerType),
     th.Property("rootCategory", th.StringType),
+    th.Property("customAttributes", ANY_OBJECT),
 ]
 
 CATEGORY_PROPERTIES: list[th.Property] = [
@@ -806,6 +807,7 @@ INVENTORY_RECORD_PROPERTIES: list[th.Property] = [
     th.Property("productId", th.StringType),
     th.Property("quantityOnOrder", th.IntegerType),
     th.Property("stockLevel", th.IntegerType),
+    th.Property("customAttributes", ANY_OBJECT),
 ]
 
 CUSTOMER_PROPERTIES: list[th.Property] = [
@@ -850,6 +852,7 @@ CUSTOMER_PROPERTIES: list[th.Property] = [
             th.Property("stateCode", th.StringType),
         ),
     ),
+    th.Property("customAttributes", ANY_OBJECT),
 ]
 
 PRICE_BOOK_PROPERTIES: list[th.Property] = [

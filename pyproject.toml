@@ -38,7 +38,7 @@ runner = "uv-venv-runner"
 pass_env = [
     "TAP_SALESFORCE_COMMERCE_SCAPI_*",
 ]
-deps = ["pytest>=9"]
+deps = ["pytest>=9", "requests-mock"]
 commands = [ [ "pytest", { replace = "posargs", default = [ "tests" ], extend = true } ] ]
 
 [tool.tox.env.lint]
@@ -57,6 +57,7 @@ deps = [
     "mypy>=1.19.1",
     "ty>=0.0.18",
     "types-requests",
+    "requests-mock",
 ]
 commands = [
     [ "mypy", { replace = "posargs", default = [ "tap_salesforce_commerce_scapi", "tests" ], extend = true } ],

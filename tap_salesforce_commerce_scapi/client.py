@@ -132,6 +132,13 @@ class SCAPIStream(RESTStream):
         super().validate_response(response)
 
     @override
+    def _request(
+        self, prepared_request: requests.PreparedRequest, context: dict | None
+    ) -> requests.Response:
+        prepared_request.headers.update(self.authenticator.auth_headers)
+        return super()._request(prepared_request, context)
+
+    @override
     def parse_response(self, response: requests.Response) -> Iterable[dict]:
         if response.status_code == 404 or not response.content:
             self.logger.debug("No data for %s", response.url)
