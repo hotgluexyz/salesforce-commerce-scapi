@@ -16,7 +16,7 @@ from tap_salesforce_commerce_scapi.auth import SCAPIAuthenticator
 
 def config_list(config: Mapping[str, Any], key: str) -> list[str]:
     """Read a list setting that may be a JSON array or a comma-separated string.
-       Currently used for inventory lists and site_ids.
+    Currently used for inventory lists and site_ids.
     """
     value = config.get(key) or []
     if isinstance(value, str):
@@ -155,8 +155,8 @@ class SCAPIStream(RESTStream):
         return self.collect_custom_attributes(row)
 
     def is_older_than_bookmark(self, row: dict, context: dict | None) -> bool:
-        """Some SCAPI endpoints cannot filter by modification date, so incremental 
-           sync filters here.
+        """Some SCAPI endpoints cannot filter by modification date, so incremental
+        sync filters here.
         """
         if not self.replication_key:
             return False

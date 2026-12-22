@@ -74,7 +74,7 @@ class SCAPIAuthenticator(OAuthAuthenticator, metaclass=SingletonMeta):
     @override
     def is_token_valid(self) -> bool:
         """Check if the access token is still valid.
-           Tokens last for 30 minutes.
+        Tokens last for 30 minutes.
         """
         if self.last_refreshed is None or self.access_token is None:
             return False

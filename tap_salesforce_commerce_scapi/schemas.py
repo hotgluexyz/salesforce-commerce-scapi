@@ -1,5 +1,4 @@
-"""Property lists for every stream.
-"""
+"""Property lists for every stream."""
 
 from __future__ import annotations
 
