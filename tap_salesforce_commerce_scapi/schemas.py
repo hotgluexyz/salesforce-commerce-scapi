@@ -6,8 +6,6 @@ from hotglue_singer_sdk import typing as th
 
 # Maps keyed by locale, e.g. {"default": "T-Shirt", "fr-FR": "T-shirt"}.
 LOCALIZED = th.CustomType({"type": "object", "additionalProperties": {"type": ["string", "null"]}})
-# Free-form objects (locale-keyed rich text, variation values, custom attributes).
-ANY_OBJECT = th.CustomType({"type": "object"})
 
 SITE_PROPERTIES: list[th.Property] = [
     th.Property("cartridges", th.StringType),
@@ -59,7 +57,7 @@ CATALOG_PROPERTIES: list[th.Property] = [
     th.Property("ownedProductCount", th.IntegerType),
     th.Property("recommendationCount", th.IntegerType),
     th.Property("rootCategory", th.StringType),
-    th.Property("customAttributes", ANY_OBJECT),
+    th.Property("customAttributes", th.ObjectType()),
 ]
 
 CATEGORY_PROPERTIES: list[th.Property] = [
@@ -111,7 +109,7 @@ CATEGORY_PROPERTIES: list[th.Property] = [
             )
         ),
     ),
-    th.Property("customAttributes", ANY_OBJECT),
+    th.Property("customAttributes", th.ObjectType()),
 ]
 
 PRODUCT_PROPERTIES: list[th.Property] = [
@@ -211,7 +209,7 @@ PRODUCT_PROPERTIES: list[th.Property] = [
                 ),
                 th.Property("name", LOCALIZED),
                 th.Property("online", th.BooleanType),
-                th.Property("onlineFlag", ANY_OBJECT),
+                th.Property("onlineFlag", th.ObjectType()),
                 th.Property("owningCatalogId", th.StringType),
                 th.Property("owningCatalogName", LOCALIZED),
                 th.Property("pageDescription", LOCALIZED),
@@ -262,7 +260,7 @@ PRODUCT_PROPERTIES: list[th.Property] = [
                         )
                     ),
                 ),
-                th.Property("searchable", ANY_OBJECT),
+                th.Property("searchable", th.ObjectType()),
                 th.Property("taxClassId", th.StringType),
                 th.Property(
                     "type",
@@ -275,8 +273,8 @@ PRODUCT_PROPERTIES: list[th.Property] = [
                 ),
                 th.Property("unitQuantity", th.IntegerType),
                 th.Property("upc", th.StringType),
-                th.Property("validFrom", ANY_OBJECT),
-                th.Property("variationValues", ANY_OBJECT),
+                th.Property("validFrom", th.ObjectType()),
+                th.Property("variationValues", th.ObjectType()),
             )
         ),
     ),
@@ -337,7 +335,7 @@ PRODUCT_PROPERTIES: list[th.Property] = [
     ),
     th.Property("inStock", th.BooleanType),
     th.Property("lastModified", th.DateTimeType),
-    th.Property("longDescription", ANY_OBJECT),
+    th.Property("longDescription", th.ObjectType()),
     th.Property(
         "master",
         th.ObjectType(
@@ -347,7 +345,7 @@ PRODUCT_PROPERTIES: list[th.Property] = [
     ),
     th.Property("name", LOCALIZED),
     th.Property("online", th.BooleanType),
-    th.Property("onlineFlag", ANY_OBJECT),
+    th.Property("onlineFlag", th.ObjectType()),
     th.Property("owningCatalogId", th.StringType),
     th.Property("owningCatalogName", LOCALIZED),
     th.Property("pageDescription", LOCALIZED),
@@ -416,7 +414,7 @@ PRODUCT_PROPERTIES: list[th.Property] = [
                 th.Property("lastModified", th.DateTimeType),
                 th.Property("name", LOCALIZED),
                 th.Property("online", th.BooleanType),
-                th.Property("onlineFlag", ANY_OBJECT),
+                th.Property("onlineFlag", th.ObjectType()),
                 th.Property("owningCatalogId", th.StringType),
                 th.Property("owningCatalogName", LOCALIZED),
                 th.Property("price", th.NumberType),
@@ -464,7 +462,7 @@ PRODUCT_PROPERTIES: list[th.Property] = [
                         )
                     ),
                 ),
-                th.Property("searchable", ANY_OBJECT),
+                th.Property("searchable", th.ObjectType()),
                 th.Property("taxClassId", th.StringType),
                 th.Property(
                     "type",
@@ -549,7 +547,7 @@ PRODUCT_PROPERTIES: list[th.Property] = [
                 th.Property("lastModified", th.DateTimeType),
                 th.Property("name", LOCALIZED),
                 th.Property("online", th.BooleanType),
-                th.Property("onlineFlag", ANY_OBJECT),
+                th.Property("onlineFlag", th.ObjectType()),
                 th.Property("owningCatalogId", th.StringType),
                 th.Property("owningCatalogName", LOCALIZED),
                 th.Property("price", th.NumberType),
@@ -565,7 +563,7 @@ PRODUCT_PROPERTIES: list[th.Property] = [
                     ),
                 ),
                 th.Property("primaryCategoryId", th.StringType),
-                th.Property("searchable", ANY_OBJECT),
+                th.Property("searchable", th.ObjectType()),
                 th.Property(
                     "type",
                     th.ObjectType(
@@ -576,7 +574,7 @@ PRODUCT_PROPERTIES: list[th.Property] = [
             )
         ),
     ),
-    th.Property("searchable", ANY_OBJECT),
+    th.Property("searchable", th.ObjectType()),
     th.Property(
         "setProducts",
         th.ArrayType(
@@ -669,7 +667,7 @@ PRODUCT_PROPERTIES: list[th.Property] = [
                 ),
                 th.Property("name", LOCALIZED),
                 th.Property("online", th.BooleanType),
-                th.Property("onlineFlag", ANY_OBJECT),
+                th.Property("onlineFlag", th.ObjectType()),
                 th.Property("owningCatalogId", th.StringType),
                 th.Property("owningCatalogName", LOCALIZED),
                 th.Property("pageDescription", LOCALIZED),
@@ -688,7 +686,7 @@ PRODUCT_PROPERTIES: list[th.Property] = [
                     ),
                 ),
                 th.Property("primaryCategoryId", th.StringType),
-                th.Property("searchable", ANY_OBJECT),
+                th.Property("searchable", th.ObjectType()),
                 th.Property("taxClassId", th.StringType),
                 th.Property(
                     "type",
@@ -701,22 +699,22 @@ PRODUCT_PROPERTIES: list[th.Property] = [
                 ),
                 th.Property("unitQuantity", th.IntegerType),
                 th.Property("upc", th.StringType),
-                th.Property("validFrom", ANY_OBJECT),
+                th.Property("validFrom", th.ObjectType()),
                 th.Property(
                     "variants",
                     th.ArrayType(
                         th.ObjectType(
                             th.Property("orderable", th.BooleanType),
                             th.Property("productId", th.StringType),
-                            th.Property("variationValues", ANY_OBJECT),
+                            th.Property("variationValues", th.ObjectType()),
                         )
                     ),
                 ),
-                th.Property("variationValues", ANY_OBJECT),
+                th.Property("variationValues", th.ObjectType()),
             )
         ),
     ),
-    th.Property("shortDescription", ANY_OBJECT),
+    th.Property("shortDescription", th.ObjectType()),
     th.Property("taxClassId", th.StringType),
     th.Property(
         "type",
@@ -733,14 +731,14 @@ PRODUCT_PROPERTIES: list[th.Property] = [
     ),
     th.Property("unitQuantity", th.IntegerType),
     th.Property("upc", th.StringType),
-    th.Property("validFrom", ANY_OBJECT),
+    th.Property("validFrom", th.ObjectType()),
     th.Property(
         "variants",
         th.ArrayType(
             th.ObjectType(
                 th.Property("orderable", th.BooleanType),
                 th.Property("productId", th.StringType),
-                th.Property("variationValues", ANY_OBJECT),
+                th.Property("variationValues", th.ObjectType()),
             )
         ),
     ),
@@ -769,8 +767,8 @@ PRODUCT_PROPERTIES: list[th.Property] = [
             )
         ),
     ),
-    th.Property("variationValues", ANY_OBJECT),
-    th.Property("customAttributes", ANY_OBJECT),
+    th.Property("variationValues", th.ObjectType()),
+    th.Property("customAttributes", th.ObjectType()),
 ]
 
 INVENTORY_LIST_PROPERTIES: list[th.Property] = [
@@ -802,7 +800,7 @@ INVENTORY_RECORD_PROPERTIES: list[th.Property] = [
     th.Property("productId", th.StringType),
     th.Property("quantityOnOrder", th.IntegerType),
     th.Property("stockLevel", th.IntegerType),
-    th.Property("customAttributes", ANY_OBJECT),
+    th.Property("customAttributes", th.ObjectType()),
 ]
 
 CUSTOMER_PROPERTIES: list[th.Property] = [
@@ -847,7 +845,7 @@ CUSTOMER_PROPERTIES: list[th.Property] = [
             th.Property("stateCode", th.StringType),
         ),
     ),
-    th.Property("customAttributes", ANY_OBJECT),
+    th.Property("customAttributes", th.ObjectType()),
 ]
 
 PRICE_BOOK_PROPERTIES: list[th.Property] = [
@@ -904,7 +902,7 @@ PRICE_BOOK_ENTRY_PROPERTIES: list[th.Property] = [
                         )
                     ),
                 ),
-                th.Property("validFrom", ANY_OBJECT),
+                th.Property("validFrom", th.ObjectType()),
             )
         ),
     ),
@@ -1178,7 +1176,7 @@ ORDER_PROPERTIES: list[th.Property] = [
                 th.Property("bonusDiscountLineItemId", th.StringType),
                 th.Property("bonusProductLineItem", th.BooleanType),
                 th.Property("brand", th.StringType),
-                th.Property("bundledProductItems", th.ArrayType(ANY_OBJECT)),
+                th.Property("bundledProductItems", th.ArrayType(th.ObjectType())),
                 th.Property("externalLineItemStatus", th.StringType),
                 th.Property("externalLineItemText", th.StringType),
                 th.Property("gift", th.BooleanType),
@@ -1204,8 +1202,8 @@ ORDER_PROPERTIES: list[th.Property] = [
                                 "priceAdjustments",
                                 th.ArrayType(
                                     th.ObjectType(
-                                        th.Property("abTestSegment", ANY_OBJECT),
-                                        th.Property("appliedDiscount", ANY_OBJECT),
+                                        th.Property("abTestSegment", th.ObjectType()),
+                                        th.Property("appliedDiscount", th.ObjectType()),
                                         th.Property("basePrice", th.NumberType),
                                         th.Property("campaignId", th.StringType),
                                         th.Property("couponCode", th.StringType),
@@ -1443,5 +1441,5 @@ ORDER_PROPERTIES: list[th.Property] = [
     th.Property("status", th.StringType),
     th.Property("taxTotal", th.NumberType),
     th.Property("taxation", th.StringType),
-    th.Property("customAttributes", ANY_OBJECT),
+    th.Property("customAttributes", th.ObjectType()),
 ]

@@ -34,9 +34,8 @@ def stream(name, **overrides):
     return tap.streams[name]
 
 
-def test_config_list_accepts_array_and_comma_string():
+def test_config_list_splits_comma_separated_string():
     assert config_list({"ids": "a, b,,c"}, "ids") == ["a", "b", "c"]
-    assert config_list({"ids": ["a", "b"]}, "ids") == ["a", "b"]
     assert config_list({}, "ids") == []
 
 
@@ -161,8 +160,6 @@ def test_incremental_streams_drop_rows_older_than_bookmark():
 
 
 def test_expired_token_is_requested_again(mock_http):
-    from datetime import timedelta
-
     from hotglue_singer_sdk.helpers._util import utc_now
 
     mock_http.get(ORG.format(api="site/sites") + "/sites", json={"data": []})
@@ -171,7 +168,7 @@ def test_expired_token_is_requested_again(mock_http):
     list(sites.request_records(None))
     assert sum(r.url == TOKEN_URL for r in mock_http.request_history) == 1  # token is reused
 
-    sites.authenticator.last_refreshed = utc_now() - timedelta(seconds=1790)  # 30 min lifetime
+    sites.authenticator.expires_in = int(utc_now().timestamp()) + 60  # inside the 120s SDK margin
     list(sites.request_records(None))
     assert sum(r.url == TOKEN_URL for r in mock_http.request_history) == 2
 

@@ -33,10 +33,10 @@ plugins:
       description: Realm and instance, e.g. zyjq_001
     - name: site_ids
       label: Site IDs
-      description: Comma-separated sites to sync (default all)
+      description: Comma-separated sites to sync. Defaults to all sites
     - name: inventory_list_ids
       label: Inventory List IDs
-      description: Comma-separated inventory lists to sync (none by default)
+      description: Comma-separated inventory lists to sync. Inventory streams are skipped when empty
     - name: start_date
       kind: date_iso8601
       label: Start Date

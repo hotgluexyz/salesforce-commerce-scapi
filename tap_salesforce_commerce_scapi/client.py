@@ -15,13 +15,11 @@ from tap_salesforce_commerce_scapi.auth import SCAPIAuthenticator
 
 
 def config_list(config: Mapping[str, Any], key: str) -> list[str]:
-    """Read a list setting that may be a JSON array or a comma-separated string.
+    """Split a comma-separated config string into ids.
     Currently used for inventory lists and site_ids.
     """
-    value = config.get(key) or []
-    if isinstance(value, str):
-        value = value.split(",")
-    return [item.strip() for item in value if item and item.strip()]
+    value = config.get(key) or ""
+    return [item.strip() for item in value.split(",") if item.strip()]
 
 
 def parse_timestamp(value: str | None) -> datetime | None:

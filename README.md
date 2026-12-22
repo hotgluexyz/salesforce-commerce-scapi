@@ -16,8 +16,8 @@ The API client must be allowed these scopes: `sfcc.catalogs`, `sfcc.products`, `
 | `client_secret` | yes | Account Manager API client secret (sensitive). |
 | `short_code` | yes | SCAPI short code: the first label of `https://<short_code>.api.commercecloud.salesforce.com`. |
 | `instance_id` | yes | Realm and instance, e.g. `zyjq_001`. The organization ID is `f_ecom_<instance_id>`. |
-| `site_ids` | no | Sites to sync. JSON config accepts an array or a comma-separated string; environment and Meltano settings use a comma-separated string. Default: all sites. |
-| `inventory_list_ids` | no | IDs of Commerce Cloud inventory lists to sync. JSON config accepts an array or a comma-separated string; environment and Meltano settings use a comma-separated string. SCAPI has no inventory-list discovery endpoint, so with none configured the inventory streams emit nothing. |
+| `site_ids` | no | Comma-separated sites to sync. Default: all sites. |
+| `inventory_list_ids` | no | Comma-separated inventory list IDs to sync. SCAPI has no inventory-list discovery endpoint, so with none configured the inventory streams emit nothing. |
 | `start_date` | no | Earliest modification date for incremental streams (`orders`, `customers`). |
 | `page_size` | no | Records per request, default 200 (capped at each endpoint's maximum). |
 
@@ -27,8 +27,8 @@ The API client must be allowed these scopes: `sfcc.catalogs`, `sfcc.products`, `
   "client_secret": "YOUR_CLIENT_SECRET",
   "short_code": "ibxwve2p",
   "instance_id": "zyjq_001",
-  "site_ids": ["RefArch", "RefArchGlobal"],
-  "inventory_list_ids": ["inventory_m"]
+  "site_ids": "RefArch,RefArchGlobal",
+  "inventory_list_ids": "inventory_m"
 }
 ```
 

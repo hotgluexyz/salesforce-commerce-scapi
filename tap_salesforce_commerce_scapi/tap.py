@@ -26,18 +26,6 @@ STREAM_TYPES = [
 ]
 
 
-# A list of ids given either as a JSON array or as a comma-separated string.
-ID_LIST = th.CustomType(
-    {
-        "anyOf": [
-            {"type": "string"},
-            {"type": "array", "items": {"type": "string"}},
-            {"type": "null"},
-        ]
-    }
-)
-
-
 class TapSalesforceCommerceSCAPI(Tap):
     """Singer tap for the Salesforce Commerce API (SCAPI)."""
 
@@ -70,13 +58,13 @@ class TapSalesforceCommerceSCAPI(Tap):
         ),
         th.Property(
             "site_ids",
-            ID_LIST,
-            description="Sites to sync, as a list or comma-separated string. Defaults to all sites",
+            th.StringType,
+            description="Comma-separated sites to sync. Defaults to all sites",
         ),
         th.Property(
             "inventory_list_ids",
-            ID_LIST,
-            description="Inventory lists to sync, as a list or comma-separated string. "
+            th.StringType,
+            description="Comma-separated inventory lists to sync. "
             "Inventory streams are skipped when empty",
         ),
         th.Property(
