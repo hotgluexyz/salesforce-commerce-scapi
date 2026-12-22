@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from datetime import timezone
-from typing import Any
+from typing import Any, ClassVar
 
 import requests
 from hotglue_singer_sdk import typing as th
@@ -37,7 +37,7 @@ class SitesStream(SCAPIStream):
     name = "sites"
     api = "site/sites"
     path = "/sites"
-    primary_keys = [
+    primary_keys: ClassVar[list[str]] = [
         "id",
     ]
     schema = properties(*schemas.SITE_PROPERTIES)
@@ -65,7 +65,7 @@ class CatalogsStream(SCAPIStream):
     name = "catalogs"
     api = "product/catalogs"
     path = "/catalogs"
-    primary_keys = [
+    primary_keys: ClassVar[list[str]] = [
         "id",
     ]
     schema = properties(*schemas.CATALOG_PROPERTIES)
@@ -84,7 +84,7 @@ class CatalogsByIdStream(SCAPIStream):
     parent_stream_type = CatalogsStream
     records_jsonpath = "$"
     paginated = False
-    primary_keys = [
+    primary_keys: ClassVar[list[str]] = [
         "id",
     ]
     schema = properties(*schemas.CATALOG_PROPERTIES)
@@ -97,7 +97,7 @@ class CategoriesStream(SCAPIStream):
     api = "product/catalogs"
     path = "/catalogs/{catalog_id}/categories"
     parent_stream_type = CatalogsStream
-    primary_keys = ["catalogId", "id"]
+    primary_keys: ClassVar[list[str]] = ["catalogId", "id"]
     schema = properties(*schemas.CATEGORY_PROPERTIES)
 
 
@@ -119,7 +119,7 @@ class ProductSearchStream(SCAPIStream):
     records_jsonpath = "$.hits[*]"
     parent_stream_type = SitesStream
     site_scoped = True
-    primary_keys = ["siteId", "id"]
+    primary_keys: ClassVar[list[str]] = ["siteId", "id"]
     schema = properties(*schemas.PRODUCT_PROPERTIES, th.Property("siteId", th.StringType))
 
     @override
@@ -166,7 +166,7 @@ class ProductsStream(ProductChildStream):
     path = "/products/{product_id}"
     records_jsonpath = "$"
     skip_not_found = True
-    primary_keys = [
+    primary_keys: ClassVar[list[str]] = [
         "id",
     ]
     schema = properties(*schemas.PRODUCT_PROPERTIES)
@@ -179,7 +179,7 @@ class ProductVariationsStream(ProductChildStream):
     api = "product/products"
     path = "/products/{product_id}/variations"
     paginated = True
-    primary_keys = ["masterProductId", "productId"]
+    primary_keys: ClassVar[list[str]] = ["masterProductId", "productId"]
     schema = properties(
         th.Property("masterProductId", th.StringType),
         th.Property("productId", th.StringType),
@@ -206,7 +206,7 @@ class PriceBooksStream(SCAPIStream):
     path = "/price-book-search"
     rest_method = "POST"
     records_jsonpath = "$.hits[*]"
-    primary_keys = [
+    primary_keys: ClassVar[list[str]] = [
         "id",
     ]
     schema = properties(*schemas.PRICE_BOOK_PROPERTIES)
@@ -231,7 +231,7 @@ class PriceBookEntriesStream(SCAPIStream):
     api = "product/price-books"
     path = "/price-books/{price_book_id}/price-book-entries"
     parent_stream_type = PriceBooksStream
-    primary_keys = ["priceBookId", "productId"]
+    primary_keys: ClassVar[list[str]] = ["priceBookId", "productId"]
     schema = properties(*schemas.PRICE_BOOK_ENTRY_PROPERTIES)
 
     @override
@@ -251,7 +251,7 @@ class InventoryListsStream(SCAPIStream):
     path = "/inventory-lists/{inventory_list_id}"
     records_jsonpath = "$"
     paginated = False
-    primary_keys = [
+    primary_keys: ClassVar[list[str]] = [
         "id",
     ]
     schema = properties(*schemas.INVENTORY_LIST_PROPERTIES)
@@ -277,7 +277,7 @@ class ProductInventoryRecordsStream(ProductChildStream):
     path = "/inventory-lists/{inventory_list_id}/product-inventory-records/{product_id}"
     records_jsonpath = "$"
     skip_not_found = True
-    primary_keys = ["inventoryListId", "productId"]
+    primary_keys: ClassVar[list[str]] = ["inventoryListId", "productId"]
     schema = properties(*schemas.INVENTORY_RECORD_PROPERTIES)
 
     @override
@@ -299,7 +299,7 @@ class OrdersStream(SCAPIStream):
     path = "/orders"
     parent_stream_type = SitesStream
     site_scoped = True
-    primary_keys = ["siteId", "orderNo"]
+    primary_keys: ClassVar[list[str]] = ["siteId", "orderNo"]
     replication_key = "lastModified"
     schema = properties(*schemas.ORDER_PROPERTIES)
 
@@ -317,6 +317,9 @@ class OrdersStream(SCAPIStream):
 
     @override
     def extra_params(self, context: dict | None) -> dict[str, Any]:
+        """
+        Orders supports filtering by last modified date, but not by creation date.
+        """
         params: dict[str, Any] = {"sortBy": "last_modified_date", "sortOrder": "asc"}
         start = self.get_starting_timestamp(context)
         if start:
@@ -338,7 +341,7 @@ class CustomerGroupsStream(SCAPIStream):
     parent_stream_type = SitesStream
     site_scoped = True
     max_page_size = 50
-    primary_keys = ["siteId", "id"]
+    primary_keys: ClassVar[list[str]] = ["siteId", "id"]
     schema = properties(*schemas.CUSTOMER_GROUP_PROPERTIES, th.Property("siteId", th.StringType))
 
     @override
@@ -358,7 +361,7 @@ class CustomersStream(SCAPIStream):
     rest_method = "POST"
     records_jsonpath = "$.hits[*].data"
     parent_stream_type = SitesStream
-    primary_keys = ["customerListId", "customerNo"]
+    primary_keys: ClassVar[list[str]] = ["customerListId", "customerNo"]
     replication_key = "lastModified"
     schema = properties(*schemas.CUSTOMER_PROPERTIES, th.Property("customerListId", th.StringType))
 

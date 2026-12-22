@@ -10,6 +10,7 @@ from typing_extensions import override
 
 TOKEN_URL = "https://account.demandware.com/dwsso/oauth2/access_token"
 
+# Have to request scopes when getting the token.
 SCAPI_SCOPES = (
     "sfcc.catalogs",
     "sfcc.products",
@@ -72,6 +73,9 @@ class SCAPIAuthenticator(OAuthAuthenticator, metaclass=SingletonMeta):
 
     @override
     def is_token_valid(self) -> bool:
+        """Check if the access token is still valid.
+           Tokens last for 30 minutes.
+        """
         if self.last_refreshed is None or self.access_token is None:
             return False
         if not self.expires_in:

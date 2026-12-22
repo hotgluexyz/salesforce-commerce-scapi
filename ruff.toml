@@ -16,7 +16,7 @@ exclude = [
 
 [lint]
 extend-select = ["C901"]
-ignore = ["E731", "RUF012"]  # RUF012: SDK streams declare list attributes on the class
+ignore = ["E731"]
 
 [lint.mccabe]
 max-complexity = 12

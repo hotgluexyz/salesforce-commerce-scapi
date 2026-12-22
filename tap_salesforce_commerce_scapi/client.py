@@ -15,7 +15,9 @@ from tap_salesforce_commerce_scapi.auth import SCAPIAuthenticator
 
 
 def config_list(config: Mapping[str, Any], key: str) -> list[str]:
-    """Read a list setting that may be a JSON array or a comma-separated string."""
+    """Read a list setting that may be a JSON array or a comma-separated string.
+       Currently used for inventory lists and site_ids.
+    """
     value = config.get(key) or []
     if isinstance(value, str):
         value = value.split(",")
@@ -84,6 +86,7 @@ class SCAPIStream(RESTStream):
         if not self.paginated or not response.content:
             return None
         body = response.json()
+        # SCAPI uses offset based pagination.
         offset = body.get("offset") or previous_token or 0
         limit, total = body.get("limit"), body.get("total")
         if total is None:
@@ -152,7 +155,9 @@ class SCAPIStream(RESTStream):
         return self.collect_custom_attributes(row)
 
     def is_older_than_bookmark(self, row: dict, context: dict | None) -> bool:
-        """SCAPI cannot filter by modification date, so incremental sync filters here."""
+        """Some SCAPI endpoints cannot filter by modification date, so incremental 
+           sync filters here.
+        """
         if not self.replication_key:
             return False
         start = self.get_starting_timestamp(context)
@@ -160,7 +165,7 @@ class SCAPIStream(RESTStream):
         return bool(start and modified and modified < start)
 
     def collect_custom_attributes(self, row: dict) -> dict:
-        """Move c_* keys into row["customAttributes"]."""
+        """Collect all custom attributes into one object."""
         prefix = self.custom_attribute_prefix
         custom = {k: v for k, v in row.items() if k.startswith(prefix)}
         if not custom:

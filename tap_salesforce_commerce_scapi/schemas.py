@@ -1,8 +1,4 @@
 """Property lists for every stream.
-
-Mostly generated from live SCAPI responses (and the Orders OpenAPI spec for
-ORDER_PROPERTIES). Instance-specific c_* custom attributes are not
-columns; they are collected into one customAttributes object.
 """
 
 from __future__ import annotations
