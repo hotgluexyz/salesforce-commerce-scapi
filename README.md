@@ -1,6 +1,6 @@
 # tap-salesforce-commerce-scapi
 
-A [Singer](https://www.singer.io/) tap for **Salesforce Commerce Cloud**, built on the Salesforce Commerce API (**SCAPI**) and [hotglue-singer-sdk](https://github.com/hotgluexyz/HotglueSingerSDK). It replaces the OCAPI-based `tap-salesforce-commerce`.
+A [Singer](https://www.singer.io/) tap for **Salesforce Commerce Cloud**, built on the Salesforce Commerce API (**SCAPI**) and [hotglue-singer-sdk](https://github.com/hotgluexyz/HotglueSingerSDK). It is the SCAPI successor to the OCAPI-based [`tap-salesforce-commerce`](https://github.com/hotgluexyz/tap-salesforce-commerce).
 
 ## Authentication
 
@@ -16,8 +16,8 @@ The API client must be allowed these scopes: `sfcc.catalogs`, `sfcc.products`, `
 | `client_secret` | yes | Account Manager API client secret (sensitive). |
 | `short_code` | yes | SCAPI short code: the first label of `https://<short_code>.api.commercecloud.salesforce.com`. |
 | `instance_id` | yes | Realm and instance, e.g. `zyjq_001`. The organization ID is `f_ecom_<instance_id>`. |
-| `site_ids` | no | Sites to sync, as a list or a comma-separated string. Default: all sites. |
-| `inventory_list_ids` | no | Inventory lists to sync, as a list or comma-separated string. There is no discovery: with none configured the inventory streams emit nothing. |
+| `site_ids` | no | Sites to sync. JSON config accepts an array or a comma-separated string; environment and Meltano settings use a comma-separated string. Default: all sites. |
+| `inventory_list_ids` | no | IDs of Commerce Cloud inventory lists to sync. JSON config accepts an array or a comma-separated string; environment and Meltano settings use a comma-separated string. SCAPI has no inventory-list discovery endpoint, so with none configured the inventory streams emit nothing. |
 | `start_date` | no | Earliest modification date for incremental streams (`orders`, `customers`). |
 | `page_size` | no | Records per request, default 200 (capped at each endpoint's maximum). |
 
@@ -27,8 +27,8 @@ The API client must be allowed these scopes: `sfcc.catalogs`, `sfcc.products`, `
   "client_secret": "YOUR_CLIENT_SECRET",
   "short_code": "ibxwve2p",
   "instance_id": "zyjq_001",
-  "site_ids": "RefArch,RefArchGlobal",
-  "inventory_list_ids": "inventory_m"
+  "site_ids": ["RefArch", "RefArchGlobal"],
+  "inventory_list_ids": ["inventory_m"]
 }
 ```
 
@@ -36,22 +36,28 @@ Never commit real credentials (`config.json` is git-ignored).
 
 ## Streams
 
-| Stream | SCAPI endpoint | Parent | Primary key | Sync |
-| ------ | -------------- | ------ | ----------- | ---- |
-| `sites` | `GET site/sites /sites` (+ detail per site) | | `id` | full |
-| `catalogs` | `GET product/catalogs /catalogs` | | `id` | full |
-| `catalogs_by_id` | `GET /catalogs/{catalogId}` | `catalogs` | `id` | full |
-| `categories` | `GET /catalogs/{catalogId}/categories` | `catalogs` | `catalogId`, `id` | full |
-| `product_search` | `POST product/products /product-search?siteId=` | `sites` | `siteId`, `id` | full |
-| `products` | `GET /products/{productId}` | `product_search` | `id` | full |
-| `product_variations` | `GET /products/{masterId}/variations` (masters only) | `product_search` | `masterProductId`, `productId` | full |
-| `price_books` | `POST product/price-books /price-book-search` | | `id` | full |
-| `price_book_entries` | `GET /price-books/{id}/price-book-entries` | `price_books` | `priceBookId`, `productId` | full |
-| `inventory_lists` | `GET product/inventory-lists /inventory-lists/{id}` | config | `id` | full |
-| `product_inventory_records` | `GET /inventory-lists/{id}/product-inventory-records/{productId}` | `product_search` | `inventoryListId`, `productId` | full |
-| `orders` | `GET checkout/orders /orders?siteId=` | `sites` | `siteId`, `orderNo` | incremental `lastModified` |
-| `customer_groups` | `GET customer/customers /customer-groups?siteId=` (+ detail) | `sites` | `siteId`, `id` | full |
-| `customers` | `POST /customer-lists/{customerListId}/customer-search` | `sites` | `customerListId`, `customerNo` | incremental `lastModified` |
+Each request is sent to:
+
+`https://<short_code>.api.commercecloud.salesforce.com/<api>/v1/organizations/f_ecom_<instance_id><path>`
+
+The **API** column is the SCAPI family (`site/sites`, `product/catalogs`, and so on). The **Path** column is the resource under the organization.
+
+| Stream | API | Path | Parent | Primary key | Sync |
+| ------ | --- | ---- | ------ | ----------- | ---- |
+| `sites` | `site/sites` | `GET /sites`, then `GET /sites/{id}` | | `id` | full |
+| `catalogs` | `product/catalogs` | `GET /catalogs` | | `id` | full |
+| `catalogs_by_id` | `product/catalogs` | `GET /catalogs/{catalogId}` | `catalogs` | `id` | full |
+| `categories` | `product/catalogs` | `GET /catalogs/{catalogId}/categories` | `catalogs` | `catalogId`, `id` | full |
+| `product_search` | `product/products` | `POST /product-search?siteId=` | `sites` | `siteId`, `id` | full |
+| `products` | `product/products` | `GET /products/{productId}` | `product_search` | `id` | full |
+| `product_variations` | `product/products` | `GET /products/{masterId}/variations` (masters only) | `product_search` | `masterProductId`, `productId` | full |
+| `price_books` | `product/price-books` | `POST /price-book-search` | | `id` | full |
+| `price_book_entries` | `product/price-books` | `GET /price-books/{id}/price-book-entries` | `price_books` | `priceBookId`, `productId` | full |
+| `inventory_lists` | `product/inventory-lists` | `GET /inventory-lists/{id}` | config | `id` | full |
+| `product_inventory_records` | `product/inventory-lists` | `GET /inventory-lists/{id}/product-inventory-records/{productId}` | `product_search` | `inventoryListId`, `productId` | full |
+| `orders` | `checkout/orders` | `GET /orders?siteId=` | `sites` | `siteId`, `orderNo` | incremental `lastModified` |
+| `customer_groups` | `customer/customers` | `GET /customer-groups?siteId=`, then `GET /customer-groups/{id}` | `sites` | `siteId`, `id` | full |
+| `customers` | `customer/customers` | `POST /customer-lists/{customerListId}/customer-search` | `sites` | `customerListId`, `customerNo` | incremental `lastModified` |
 
 Behavior worth knowing:
 
@@ -61,7 +67,6 @@ Behavior worth knowing:
 - **Custom attributes** (`c_*`) are instance specific, so they are collected into a `customAttributes` object instead of becoming columns.
 - **Incremental** streams send `lastModifiedDateFrom` (orders) or filter client side (customers) from the saved bookmark or `start_date`; the boundary is inclusive.
 - Rate limiting (429) and 5xx responses are retried with backoff by the SDK; a 401 refreshes the token and retries.
-- Out of scope compared with the OCAPI tap: `product_ids` and `site_local_info` have no SCAPI equivalent; customer addresses, order notes and availability are not implemented.
 
 ## Installation and usage
 
