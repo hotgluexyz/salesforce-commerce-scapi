@@ -1,0 +1,58 @@
+send_anonymous_usage_stats: true
+project_id: "tap-salesforce-commerce-scapi"
+default_environment: test
+requires_meltano: ">=4.0"
+environments:
+- name: test
+plugins:
+  extractors:
+  - name: "tap-salesforce-commerce-scapi"
+    namespace: "tap_salesforce_commerce_scapi"
+    pip_url: -e .
+    capabilities:
+    - state
+    - catalog
+    - discover
+    - about
+    - stream-maps
+    - structured-logging
+
+    settings:
+    - name: client_id
+      label: Client ID
+      description: Account Manager API client ID
+    - name: client_secret
+      label: Client Secret
+      description: Account Manager API client secret
+      sensitive: true
+    - name: short_code
+      label: Short Code
+      description: SCAPI short code (first label of the API host)
+    - name: instance_id
+      label: Instance ID
+      description: Realm and instance, e.g. zyjq_001
+    - name: site_ids
+      label: Site IDs
+      description: Comma-separated sites to sync. Defaults to all sites
+    - name: inventory_list_ids
+      label: Inventory List IDs
+      description: Comma-separated inventory lists to sync. Inventory streams are skipped when empty
+    - name: start_date
+      kind: date_iso8601
+      label: Start Date
+      description: Earliest modification date for incremental streams
+    - name: page_size
+      kind: integer
+      label: Page Size
+      description: Records per request
+
+    settings_group_validation:
+    - [client_id, client_secret, short_code, instance_id]
+
+    config:
+      start_date: 6 months ago
+
+  loaders:
+  - name: target-jsonl
+    variant: andyh1203
+    pip_url: target-jsonl
